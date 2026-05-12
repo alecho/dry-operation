@@ -11,6 +11,13 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Changed
 
+- **Breaking**: The second argument passed to `#on_failure` is now the name of
+  the step method that produced the short-circuiting failure, rather than the
+  prepended flow method (e.g. `:call`). For example, in a flow that calls
+  `step validate(input)`, `on_failure(failure, step_name)` now receives
+  `step_name = :validate`. When the failure can't be attributed to a user step
+  method, the value falls back to the prepended method name as before.
+
 ### Deprecated
 
 ### Removed

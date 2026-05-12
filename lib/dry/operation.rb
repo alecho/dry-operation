@@ -75,8 +75,11 @@ module Dry
   # in a linear fashion. Failures are mostly handled locally by each individual
   # operation. However, you can also define a global failure handler by defining
   # an `#on_failure` method. It will be called with the wrapped failure value
-  # and, in the case of accepting a second argument, the name of the method that
-  # defined the flow:
+  # and, in the case of accepting a second argument, the name of the step method
+  # whose result caused the flow to short-circuit. When the failure originated
+  # from a nested helper, the directly-invoked step method is reported. When the
+  # failure wasn't produced by a user method (e.g. `step Failure(...)`), the
+  # name falls back to the flow method itself.
   #
   # ```ruby
   # class MyOperation < Dry::Operation
@@ -87,8 +90,8 @@ module Dry
   #     user
   #   end
   #
-  #   def on_failure(user) # or def on_failure(failure_value, method_name)
-  #     log_failure(user)
+  #   def on_failure(failure, step_name) # step_name is :validate, :persist, or :notify
+  #     log_failure(step_name, failure)
   #   end
   # end
   # ```

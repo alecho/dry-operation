@@ -127,7 +127,7 @@ RSpec.describe "Operations" do
       ).to be(nil)
     end
 
-    it "is given the prepended method name when it accepts a second argument" do
+    it "is given the failing step's method name when it accepts a second argument" do
       klass = Class.new(Dry::Operation) do
         attr_reader :method_name
 
@@ -152,7 +152,88 @@ RSpec.describe "Operations" do
 
       expect(
         instance.method_name
-      ).to be(:call)
+      ).to be(:divide_by_zero)
+    end
+
+    it "distinguishes between multiple steps in the flow" do
+      klass = Class.new(Dry::Operation) do
+        attr_reader :method_name
+
+        def initialize
+          super
+          @method_name = nil
+        end
+
+        def call(input)
+          attrs = step validate(input)
+          user  = step persist(attrs)
+          step notify(user)
+        end
+
+        def validate(input) = Success(input)
+        def persist(_attrs) = Failure(:db_error)
+        def notify(_user) = Success(:notified)
+
+        def on_failure(_failure, method_name)
+          @method_name = method_name
+        end
+      end
+      instance = klass.new
+
+      instance.(:input)
+
+      expect(instance.method_name).to be(:persist)
+    end
+
+    it "attributes the failure to the direct step method, not nested helpers" do
+      klass = Class.new(Dry::Operation) do
+        attr_reader :method_name
+
+        def initialize
+          super
+          @method_name = nil
+        end
+
+        def call(input)
+          step validate(input)
+        end
+
+        def validate(input) = check_input(input)
+        def check_input(_input) = Failure(:bad)
+
+        def on_failure(_failure, method_name)
+          @method_name = method_name
+        end
+      end
+      instance = klass.new
+
+      instance.(:input)
+
+      expect(instance.method_name).to be(:validate)
+    end
+
+    it "falls back to the prepended method name when no method-call step returned the failure" do
+      klass = Class.new(Dry::Operation) do
+        attr_reader :method_name
+
+        def initialize
+          super
+          @method_name = nil
+        end
+
+        def call(_input)
+          step Failure(:inline)
+        end
+
+        def on_failure(_failure, method_name)
+          @method_name = method_name
+        end
+      end
+      instance = klass.new
+
+      instance.(:input)
+
+      expect(instance.method_name).to be(:call)
     end
 
     it "has its arity checked and a meaningful error is raised when not conforming" do
